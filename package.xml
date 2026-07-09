@@ -1,31 +1,22 @@
 <?xml version="1.0"?>
-<package format="2">
-    <name>multi_lidar_calibrator</name>
-    <version>1.11.0</version>
-    <description>get extrinsic calibration between multi lidar sensors</description>
+<package format="3">
+  <name>multi_lidar_calibration</name>
+  <version>2.0.0</version>
+  <description>Point-cloud registration based multi-LiDAR extrinsic calibration tool for ROS 2.</description>
+  <maintainer email="user@example.com">user</maintainer>
+  <license>Apache 2.0</license>
 
-    <maintainer email="zebang.shen@daimler.com">adamshan</maintainer>
+  <buildtool_depend>ament_python</buildtool_depend>
 
-    <license>Apache 2</license>
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>sensor_msgs_py</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>message_filters</depend>
+  <depend>python3-numpy</depend>
 
-    <buildtool_depend>catkin</buildtool_depend>
-
-    <build_depend>roscpp</build_depend>
-    <build_depend>std_msgs</build_depend>
-    <build_depend>geometry_msgs</build_depend>
-    <build_depend>sensor_msgs</build_depend>
-    <build_depend>pcl_conversions</build_depend>
-    <build_depend>pcl_ros</build_depend>
-
-    <exec_depend>message_runtime</exec_depend>
-    <exec_depend>roscpp</exec_depend>
-    <exec_depend>std_msgs</exec_depend>
-    <exec_depend>geometry_msgs</exec_depend>
-    <exec_depend>sensor_msgs</exec_depend>
-    <exec_depend>pcl_conversions</exec_depend>
-    <exec_depend>pcl_ros</exec_depend>
-
-    <test_depend>rosunit</test_depend>
-
-    <export></export>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
 </package>
