@@ -8,6 +8,7 @@ Uses Open3D point-to-plane ICP (functionally equivalent to PCL NDT).
 """
 
 import math
+from collections import deque
 import numpy as np
 import open3d as o3d
 import rclpy
@@ -76,6 +77,9 @@ class NDTMultiLidarCalibrator(Node):
         self.declare_parameter("roi_front", 0.0)
         self.declare_parameter("roi_left", 0.0)
         self.declare_parameter("roi_right", 0.0)
+        self.declare_parameter("sync_mode", "header")
+        self.declare_parameter("sync_queue_size", 10)
+        self.declare_parameter("sync_slop_sec", 0.1)
 
         parent_topic = self.get_parameter("points_parent_src").value
         child_topic = self.get_parameter("points_child_src").value
@@ -87,6 +91,12 @@ class NDTMultiLidarCalibrator(Node):
         self.roi_front = self.get_parameter("roi_front").value
         self.roi_left = self.get_parameter("roi_left").value
         self.roi_right = self.get_parameter("roi_right").value
+        self.sync_mode = self.get_parameter("sync_mode").value
+        self.sync_queue_size = self.get_parameter("sync_queue_size").value
+        self.sync_slop_sec = self.get_parameter("sync_slop_sec").value
+
+        if self.sync_mode not in ("header", "arrival"):
+            raise ValueError("sync_mode must be 'header' or 'arrival'")
 
         ix = self.get_parameter("initial_x").value
         iy = self.get_parameter("initial_y").value
@@ -101,16 +111,30 @@ class NDTMultiLidarCalibrator(Node):
         self.init_guess = euler_to_matrix(ix, iy, iz, iyaw, ipitch, iroll)
         self.current_guess = self.init_guess.copy()
 
-        self.parent_sub = Subscriber(
-            self, PointCloud2, parent_topic, qos_profile=qos_profile_sensor_data
-        )
-        self.child_sub = Subscriber(
-            self, PointCloud2, child_topic, qos_profile=qos_profile_sensor_data
-        )
-        self.sync = ApproximateTimeSynchronizer(
-            [self.parent_sub, self.child_sub], queue_size=10, slop=0.1
-        )
-        self.sync.registerCallback(self.points_callback)
+        if self.sync_mode == "header":
+            self.parent_sub = Subscriber(
+                self, PointCloud2, parent_topic, qos_profile=qos_profile_sensor_data
+            )
+            self.child_sub = Subscriber(
+                self, PointCloud2, child_topic, qos_profile=qos_profile_sensor_data
+            )
+            self.sync = ApproximateTimeSynchronizer(
+                [self.parent_sub, self.child_sub],
+                queue_size=self.sync_queue_size,
+                slop=self.sync_slop_sec,
+            )
+            self.sync.registerCallback(self.points_callback)
+        else:
+            self.parent_arrival_queue = deque(maxlen=self.sync_queue_size)
+            self.child_arrival_queue = deque(maxlen=self.sync_queue_size)
+            self.parent_sub = self.create_subscription(
+                PointCloud2, parent_topic, self.parent_arrival_callback,
+                qos_profile_sensor_data,
+            )
+            self.child_sub = self.create_subscription(
+                PointCloud2, child_topic, self.child_arrival_callback,
+                qos_profile_sensor_data,
+            )
 
         self.calib_pub = self.create_publisher(PointCloud2, "/points_calibrated", 10)
         self.tf_broadcaster = TransformBroadcaster(self)
@@ -121,7 +145,9 @@ class NDTMultiLidarCalibrator(Node):
         self.parent_frame = ""
         self.child_frame = ""
 
-        self.get_logger().info(f"Ready. parent={parent_topic}, child={child_topic}")
+        self.get_logger().info(
+            f"Ready. parent={parent_topic}, child={child_topic}, sync={self.sync_mode}"
+        )
         self.get_logger().info(
             f"Init guess: xyz=({ix:.3f},{iy:.3f},{iz:.3f}) rpy=({iroll:.4f},{ipitch:.4f},{iyaw:.4f})"
         )
@@ -135,6 +161,22 @@ class NDTMultiLidarCalibrator(Node):
         if self.roi_right > 0.0:
             mask &= xyz[:, 1] >= -self.roi_right
         return xyz[mask]
+
+    def parent_arrival_callback(self, message):
+        self.parent_arrival_queue.append(message)
+        self.try_arrival_pair()
+
+    def child_arrival_callback(self, message):
+        self.child_arrival_queue.append(message)
+        self.try_arrival_pair()
+
+    def try_arrival_pair(self):
+        """Pair streams in receive order for bags with invalid header timestamps."""
+        while self.parent_arrival_queue and self.child_arrival_queue:
+            self.points_callback(
+                self.parent_arrival_queue.popleft(),
+                self.child_arrival_queue.popleft(),
+            )
 
     def points_callback(self, parent_msg, child_msg):
         parent_np = rnp.numpify(parent_msg)

@@ -22,6 +22,7 @@ setup(
     entry_points={
         "console_scripts": [
             "ndp_multi_lidar_calibrator = multi_lidar_calibration.ndp_multi_lidar_calibrator:main",
+            "pointcloud_pair_fuser = multi_lidar_calibration.pointcloud_pair_fuser:main",
         ],
     },
 )

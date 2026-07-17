@@ -22,6 +22,9 @@ def generate_launch_description():
         DeclareLaunchArgument("roi_front", default_value="0.0"),
         DeclareLaunchArgument("roi_left", default_value="0.0"),
         DeclareLaunchArgument("roi_right", default_value="0.0"),
+        DeclareLaunchArgument("sync_mode", default_value="header"),
+        DeclareLaunchArgument("sync_queue_size", default_value="10"),
+        DeclareLaunchArgument("sync_slop_sec", default_value="0.1"),
         Node(
             package="multi_lidar_calibration",
             executable="ndp_multi_lidar_calibrator",
@@ -44,6 +47,9 @@ def generate_launch_description():
                 "roi_front": LaunchConfiguration("roi_front"),
                 "roi_left": LaunchConfiguration("roi_left"),
                 "roi_right": LaunchConfiguration("roi_right"),
+                "sync_mode": LaunchConfiguration("sync_mode"),
+                "sync_queue_size": LaunchConfiguration("sync_queue_size"),
+                "sync_slop_sec": LaunchConfiguration("sync_slop_sec"),
             }],
         ),
     ])
