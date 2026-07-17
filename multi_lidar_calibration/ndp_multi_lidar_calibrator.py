@@ -231,6 +231,7 @@ class NDTMultiLidarCalibrator(Node):
         self.get_logger().info(f"  rpy = ({roll:.6f}, {pitch:.6f}, {yaw:.6f}) rad")
         self.get_logger().info(f"  rpy = ({math.degrees(roll):.4f}, {math.degrees(pitch):.4f}, {math.degrees(yaw):.4f}) deg")
         self.get_logger().info(f"\n{self.current_guess}")
+        self.get_logger().info("=" * 72)
 
         # Publish calibrated cloud (use standard create_cloud_xyz32)
         calib_cloud = o3d.geometry.PointCloud(self.child_cloud)
