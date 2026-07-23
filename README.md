@@ -2,9 +2,15 @@
 
 基于点云配准的多激光雷达外参标定工具，支持两路 LiDAR 点云同步、ROI 过滤、初值外参优化与标定结果可视化。
 
-本仓库源自 ROS 1 版 `multi_lidar_calibration`，当前已移植到 ROS 2 Humble。当前实现使用 Open3D point-to-plane ICP 对两路点云进行逐帧配准优化。
+基于 `ROS 2 Humble` 开发。使用 `Open3D point-to-plane ICP` 对两路点云进行逐帧配准优化。
 
-参考: https://github.com/HanWangyang/multi_lidar_calibration
+<table width="80%">
+<tr>
+  <td width="100%" align="center">
+    <img src="img/rviz_screenshot_2026_07_23-07_04_38.png" width="100%">
+</tr>
+</table>
+
 
 ## 功能
 
